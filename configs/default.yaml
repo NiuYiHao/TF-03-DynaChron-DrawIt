@@ -1,0 +1,12 @@
+project:
+  name: DynaChron
+
+experiment:
+  seed: 42
+  deterministic: true
+
+paths:
+  raw_data: data/raw
+  processed_data: data/processed
+  checkpoints: checkpoints
+  outputs: outputs

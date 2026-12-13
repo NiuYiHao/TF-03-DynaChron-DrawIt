@@ -1,0 +1,96 @@
+# ==============================
+# Python
+# ==============================
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# ==============================
+# Virtual environments
+# ==============================
+.env
+.env.*
+.venv/
+venv/
+env/
+
+# ==============================
+# Raw and processed data
+# ==============================
+data/raw/*
+data/processed/*
+
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Sequencing data
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.bai
+*.sam
+*.cram
+*.vcf
+*.vcf.gz
+
+# Scientific data
+*.h5
+*.hdf5
+*.h5ad
+*.loom
+*.nc
+*.nc4
+*.zarr/
+*.npy
+*.npz
+*.parquet
+
+# ==============================
+# Model checkpoints
+# ==============================
+checkpoints/*
+!checkpoints/.gitkeep
+
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.pkl
+*.joblib
+
+# ==============================
+# Experiment outputs
+# ==============================
+outputs/*
+!outputs/.gitkeep
+
+logs/
+runs/
+wandb/
+mlruns/
+*.log
+
+# ==============================
+# Jupyter Notebook
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# IDE and system files
+# ==============================
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.tmp

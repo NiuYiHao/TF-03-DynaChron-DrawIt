@@ -1,0 +1,19 @@
+name: dynachron
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.10
+  - pip
+  - numpy
+  - pandas
+  - scipy
+  - scikit-learn
+  - matplotlib
+  - pyyaml
+  - pytest
+  - jupyterlab
+
+  - pip:
+      - torch
