@@ -12,6 +12,7 @@ from numpy.typing import NDArray
 from PIL import Image
 from scipy.ndimage import map_coordinates
 
+from .progress import progress
 from .filters import apply_dog_filter, make_super_gaussian_window, normalize_target
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -196,7 +197,7 @@ def export_frames(frames: Iterable[int], config: dict, output_path: str | Path) 
     centers = np.empty((len(ids), 2), dtype=np.float64)
     raw = np.empty((len(ids), 64, 64), dtype=np.float64)
     targets = np.empty_like(raw)
-    for index, frame in enumerate(ids):
+    for index, frame in enumerate(progress(ids, "Preprocessing")):
         result = load_and_preprocess_frame(frame, config)
         centers[index] = result.center_xy
         raw[index] = result.crop

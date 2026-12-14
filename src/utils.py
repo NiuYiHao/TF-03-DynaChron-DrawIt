@@ -48,7 +48,10 @@ def _check_inputs(dataset: dict, frames: range) -> None:
                 raise ValueError(f"Frame {frame}: repeated input path {path}")
             seen.add(path)
             if not path.is_file():
-                raise FileNotFoundError(f"Frame {frame}: missing {kind} file {path}")
+                raise FileNotFoundError(
+                    f"Frame {frame}: missing {kind} file {path}. "
+                    f"Check paths.raw_data, dataset.{kind}_dir and dataset.{kind}_pattern."
+                )
             try:
                 with Image.open(path) as image:
                     image.load()

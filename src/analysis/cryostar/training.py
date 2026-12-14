@@ -14,6 +14,7 @@ import scipy
 import torch
 from torch import nn
 
+from ...progress import progress
 from ..io import read_library, read_starts, read_targets
 from ..projection import reproject
 from .deformer import E3Deformer
@@ -181,7 +182,7 @@ def _train_groups(images, starts, models, residue_keys, output_dir, *, label, li
     folder = Path(output_dir) / "cryostar" / f"{label}_s{steps}_{run_key[:10]}"
     coords = np.empty((len(ids), models.shape[1], 3), dtype=np.float32)
     cc0, scores = np.empty(len(ids)), np.empty(len(ids))
-    for model_id in np.unique(serial):
+    for model_id in progress(np.unique(serial), "Training / cache check"):
         rows = np.flatnonzero(serial == model_id)
         path = folder / f"model_{model_id:02d}.npz"
         check_args = rows, images, starts, models.shape[1], pixel_a
@@ -218,4 +219,7 @@ def _train_groups(images, starts, models, residue_keys, output_dir, *, label, li
               settings=config_text, run_key=run_key, library_sha256=library_hash)
     _LOG.info("%s: %d frames, median CC %.4f -> %.4f", label, len(ids),
               np.median(cc0), np.median(scores))
+    spread = max(np.ptp(coords[serial == k], axis=0).max() for k in np.unique(serial))
+    _LOG.info("Before PDB export: %d exact coordinate sets, max within-MODEL "
+              "coordinate component range %.6g A", len(np.unique(coords, axis=0)), spread)
     return filename

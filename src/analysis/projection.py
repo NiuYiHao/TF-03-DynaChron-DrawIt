@@ -5,6 +5,7 @@ from numpy.typing import NDArray
 from scipy.ndimage import gaussian_filter
 from scipy.spatial.transform import Rotation
 
+from ..progress import progress
 from ..filters import make_super_gaussian_window, normalize_target
 
 
@@ -106,7 +107,7 @@ def make_bank(
         raise ValueError("Views must be orthogonal rotations with determinant +1.")
 
     bank = np.empty((len(models), len(views), 64 * 64), dtype=np.float32)
-    for k, model in enumerate(models):
+    for k, model in enumerate(progress(models, "Projection bank")):
         for j, rotation in enumerate(views):
             bank[k, j] = project(model @ rotation.T, pixel_a, **projection_options).ravel()
     return bank

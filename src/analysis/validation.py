@@ -7,6 +7,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from PIL import Image
 
+from ..progress import progress
 from ..visualization import comparison_figure
 from .projection import project
 from .trajectory import read_trajectory
@@ -52,7 +53,7 @@ def audit_trajectory(path, method, track, frame_ids, images):
     diff_limit = max(np.max(np.abs(images - projections)), np.finfo(float).eps)
     plots = stage / "projections"
     plots.mkdir()
-    for i, fid in enumerate(frame_ids):
+    for i, fid in enumerate(progress(frame_ids, "Projection audit")):
         fig = comparison_figure(images[i], projections[i], method, fid, scores[i], gray, diff_limit)
         try:
             with BytesIO() as buffer:

@@ -15,6 +15,7 @@ from matplotlib.collections import LineCollection
 from matplotlib.figure import Figure
 from PIL import Image, PngImagePlugin
 
+from ..progress import progress
 from .camera import common_view
 from .domains import backbone_edges, identify_domains
 from .trajectory import read_trajectory
@@ -163,7 +164,8 @@ def render_frames(trajectory_path, frames_dir, *, rrm1=("X", 104, 176), rrm2=("X
     with TemporaryDirectory(dir=folder.parent) as tmp:
         stage = Path(tmp) / "frames"
         stage.mkdir()
-        for (fid, path), frame in zip(paths.items(), points, strict=True):
+        for (fid, path), frame in progress(
+                zip(paths.items(), points, strict=True), "Rendering", len(paths)):
             with draw_frame(frame, labels, edges, limit, palette=palette, dpi=dpi,
                             panel_in=panel_in) as image:
                 image.save(stage / path.name, dpi=(dpi, dpi),

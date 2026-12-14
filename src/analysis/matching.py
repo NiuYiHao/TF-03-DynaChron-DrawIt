@@ -13,6 +13,7 @@ from numpy.typing import NDArray
 from scipy.optimize import minimize
 from scipy.spatial.transform import Rotation
 
+from ..progress import progress
 from .io import MD_FRAME_IDS, LegacyMatchError, read_library, read_starts, read_targets
 from .projection import make_bank, make_views, reproject
 
@@ -153,14 +154,18 @@ def run_matching(
     models = read_library(library)
     views = make_views(n_views, seed)
     bank = make_bank(models, views, pixel_a, **projection)
+
+    def candidates_by_frame():
+        # Preserve separate first-frame and remaining-frame matrix products.
+        for batch in (targets[:1], targets[1:]):
+            top, directions = shortlist(bank, batch)
+            yield from zip(batch, top, directions, strict=True)
+
     winners = []
-    # Match the notebook's separate first-frame and remaining-frame matrix products.
-    for batch in (targets[:1], targets[1:]):
-        top, directions = shortlist(bank, batch)
-        for target, candidates, angles in zip(batch, top, directions):
-            fits = refine(target, candidates, angles, models=models, views=views,
-                          pixel_a=pixel_a, **projection)
-            winners.append(fits[0])
+    for target, candidates, angles in progress(candidates_by_frame(), "Matching", len(ids)):
+        fits = refine(target, candidates, angles, models=models, views=views,
+                      pixel_a=pixel_a, **projection)
+        winners.append(fits[0])
     indices = np.array([fit.index for fit in winners], dtype=np.int64)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as folder:

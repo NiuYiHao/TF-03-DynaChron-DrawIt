@@ -4,6 +4,7 @@ import argparse
 import logging
 import os
 import sys
+from time import monotonic
 from pathlib import Path
 
 import yaml
@@ -73,6 +74,7 @@ def main() -> int:
     parser.add_argument("--trajectory-pdb", type=Path,
                         help="Select an existing PDB for standalone figures")
     args = parser.parse_args()
+    started = monotonic()
 
     # Select MKL's runtime before NumPy loads to avoid a conflict with PyTorch.
     if os.name == "nt":
@@ -99,6 +101,16 @@ def main() -> int:
         deterministic = config["experiment"]["deterministic"]
         initialize_only = not {"preprocessing", "analysis", "figures"}.intersection(config)
         train = "analysis" in config and config["analysis"].get("mode") != "export_only"
+        if train:
+            library = config["analysis"].get("library")
+            root = Path(__file__).resolve().parent
+            if not isinstance(library, str) or not (root / Path(library).expanduser()).is_file():
+                raise FileNotFoundError(f"Missing library {library}. Check analysis.library in the YAML configuration.")
+            target = config["analysis"].get("targets")
+            if "preprocessing" not in config and (
+                not isinstance(target, str) or not (root / Path(target).expanduser()).is_file()
+            ):
+                raise FileNotFoundError(f"Missing targets {target}. Run python main.py --config configs/demo.yaml first.")
         if initialize_only or "preprocessing" in config or train:
             set_seed(seed=seed, deterministic=deterministic)
 
@@ -126,10 +138,21 @@ def main() -> int:
         if "figures" in config:
             from src.figures.pipeline import run_figures
 
-            run_figures(config, trajectory_path=trajectory)
+            plate = run_figures(config, trajectory_path=trajectory)
+            if train:
+                import numpy as np
+
+                folder = root / Path(config["analysis"]["output_dir"]).expanduser()
+                with np.load(folder / "frame_matches.npz", allow_pickle=False) as matches:
+                    logging.getLogger("Summary").info(
+                        "%d frames | %d templates | median match CC %.6f | %s",
+                        len(matches["cc"]), len(np.unique(matches["pdb_model_ids"])),
+                        np.median(matches["cc"]), plate,
+                    )
     except (OSError, ValueError, RuntimeError, FloatingPointError, AssertionError, yaml.YAMLError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
+    print(f"Total elapsed: {monotonic() - started:.1f}s")
     return 0
 
 
