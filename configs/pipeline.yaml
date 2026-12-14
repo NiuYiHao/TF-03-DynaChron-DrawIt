@@ -1,0 +1,75 @@
+project:
+  name: DynaChron
+
+experiment:
+  seed: 42
+  deterministic: true
+
+paths:
+  raw_data: data/raw/demo
+  processed_data: data/processed
+  outputs: outputs
+  checkpoints: checkpoints
+
+dataset:
+  name: np5
+  image_dir: images
+  mask_dir: masks
+  image_pattern: "{frame:05d}.png"
+  mask_pattern: "{frame:05d}.png"
+
+  frames:
+    start: 0
+    stop: 150
+    step: 1
+
+preprocessing:
+  crop_size: 64
+  mask_threshold: 127
+  interpolation_order: 1
+  boundary_mode: reflect
+
+  filter:
+    sigma_small: 1.2
+    sigma_large: 8.0
+    window_radius: 25.0
+
+  normalization:
+    epsilon: 1.0e-12
+
+  preview:
+    enabled: true
+    frame: 0
+    filename: preprocessing_preview.png
+
+analysis:
+  mode: full  # full or export_only
+  device: auto  # auto, cpu or cuda
+  targets: data/processed/np5.npz
+  library: data/raw/demo/md_ca_library.pdb
+  output_dir: outputs/analysis
+  pixel_a: 2.7090114
+  matching:
+    n_views: 384
+    seed: 43
+    reuse: true
+  training:
+    steps: 20
+    batch_size: 32
+    seed: 1
+    lr: 1.0e-4
+    reuse: true
+  rigid_control: false
+  export:
+    CryoSTAR: auto  # In full mode always use the current run.
+    CryoDyna: null  # Explicit NPZ path only.
+
+figures:
+  trajectory_pdb: null  # Use the verified CryoSTAR trajectory returned by analysis.
+  rrm1: [X, 104, 176]
+  rrm2: [X, 192, 262]
+  palette: ["#C9CFD2", "#277DA8", "#D47B26"]
+  dpi: 300
+  panel_in: 1.40
+  n_show: 5
+  show_ids: null

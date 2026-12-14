@@ -2,10 +2,15 @@
 
 from pathlib import Path
 
+import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
+from numpy.typing import NDArray
 
+from .analysis.io import MD_FRAME_IDS
+from .analysis.matching import Fit
+from .analysis.projection import reproject
 from .preprocessing import FrameResult
 
 
@@ -43,3 +48,40 @@ def save_preprocessing_preview(
     finally:
         plt.close(fig)
     return path
+
+
+def plot_frame_zero(
+    target: NDArray, fits: list[Fit], models: NDArray, pixel_a: float, **projection_options: float
+) -> Figure:
+    """Show the experimental target and all three refined poses on one gray scale."""
+    if len(fits) != 3:
+        raise ValueError("Expected three refined fits.")
+    panels = [target]
+    titles = ["Frame 0"]
+    for fit in fits:
+        panels.append(reproject(
+            models[fit.index], fit.rotation, fit.shift_xy_px, pixel_a, **projection_options
+        ))
+        titles.append(f"MD {MD_FRAME_IDS[fit.index]} · CC {fit.cc:.4f}")
+    fig, axes = plt.subplots(1, 4, figsize=(8.8, 2.3), layout="constrained")
+    low, high = np.min(panels), np.max(panels)
+    for ax, panel, title in zip(axes, panels, titles):
+        ax.imshow(panel, cmap="gray", origin="upper", interpolation="nearest", vmin=low, vmax=high)
+        ax.set_title(title, fontsize=10)
+        ax.set_axis_off()
+    return fig
+
+
+@plt.rc_context({"font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans", "Arial"],
+                 "pdf.fonttype": 42, "svg.fonttype": "none"})
+def comparison_figure(target, projection, method, fid, cc, gray_limits, diff_limit):
+    fig, axes = plt.subplots(1, 3, figsize=(5.4, 1.93))
+    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.025, top=0.88, wspace=0.045)
+    panels = [(target, "gray", *gray_limits, f"LP-TEM · frame {fid}"),
+              (projection, "gray", *gray_limits, f"{method} PDB · CC {cc:.4f}"),
+              (target - projection, "RdBu_r", -diff_limit, diff_limit, "LP-TEM − PDB")]
+    for ax, (image, cmap, low, high, title) in zip(axes, panels):
+        ax.imshow(image, cmap=cmap, vmin=low, vmax=high, origin="upper", interpolation="nearest")
+        ax.set_title(title, fontsize=8, pad=4)
+        ax.set_axis_off()
+    return fig

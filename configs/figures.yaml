@@ -1,0 +1,20 @@
+project:
+  name: DynaChron
+experiment:
+  seed: 42
+  deterministic: true
+paths:
+  raw_data: data/raw/demo
+  processed_data: data/processed
+  outputs: outputs
+  checkpoints: checkpoints
+
+figures:
+  trajectory_pdb: null  # Require a unique trajectory unless a path is supplied.
+  rrm1: [X, 104, 176]
+  rrm2: [X, 192, 262]
+  palette: ["#C9CFD2", "#277DA8", "#D47B26"]
+  dpi: 300
+  panel_in: 1.40
+  n_show: 5
+  show_ids: null

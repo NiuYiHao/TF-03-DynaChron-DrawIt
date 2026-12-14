@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 
-def _run_preprocessing(config: dict) -> None:
+def _run_preprocessing(config: dict) -> Path:
     import numpy as np
 
     from src.preprocessing import PROJECT_ROOT, load_and_preprocess_frame, run_preprocessing
@@ -46,6 +46,7 @@ def _run_preprocessing(config: dict) -> None:
             image.verify()
         log.info("Saved: %s", _display_path(path, PROJECT_ROOT))
     log.info("Completed successfully.")
+    return output
 
 
 def _display_path(path: Path, root: Path) -> str:
@@ -63,6 +64,10 @@ def main() -> int:
         default=Path("configs/default.yaml"),
     )
 
+    parser.add_argument("--analysis-mode", choices=("full", "export_only"),
+                        help="Override analysis.mode for this run")
+    parser.add_argument("--trajectory-pdb", type=Path,
+                        help="Select an existing PDB for standalone figures")
     args = parser.parse_args()
 
     # Select MKL's runtime before NumPy loads to avoid a conflict with PyTorch.
@@ -74,20 +79,51 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="[%(name)s] %(message)s", stream=sys.stdout)
     try:
         config = load_config(args.config)
+        if "figures" in config and not isinstance(config["figures"], dict):
+            raise ValueError("figures must be a mapping")
+        if args.trajectory_pdb is not None:
+            if "analysis" in config or "figures" not in config:
+                raise ValueError("--trajectory-pdb requires a standalone figures configuration")
+            config["figures"]["trajectory_pdb"] = args.trajectory_pdb
+        if "analysis" in config and not isinstance(config["analysis"], dict):
+            raise ValueError("analysis must be a mapping")
+        if args.analysis_mode:
+            if "analysis" not in config:
+                raise ValueError("--analysis-mode requires an analysis configuration")
+            config["analysis"]["mode"] = args.analysis_mode
         seed = config["experiment"]["seed"]
         deterministic = config["experiment"]["deterministic"]
-        set_seed(seed=seed, deterministic=deterministic)
+        initialize_only = not {"preprocessing", "analysis", "figures"}.intersection(config)
+        train = "analysis" in config and config["analysis"].get("mode") != "export_only"
+        if initialize_only or "preprocessing" in config or train:
+            set_seed(seed=seed, deterministic=deterministic)
 
         print("=" * 50)
         print(f"Project: {config['project']['name']}")
         print(f"Random seed: {seed}")
         print(f"Deterministic: {deterministic}")
-        if "preprocessing" not in config:
+        if initialize_only:
             print("Initialization successful.")
         print("=" * 50)
-        if "preprocessing" in config:
-            _run_preprocessing(config)
-    except (OSError, ValueError, yaml.YAMLError) as exc:
+        targets = _run_preprocessing(config) if "preprocessing" in config else None
+        if "analysis" in config or "figures" in config:
+            import matplotlib
+
+            matplotlib.use("Agg")
+        trajectory = None
+        if "analysis" in config:
+            from src.analysis.pipeline import run_analysis
+
+            paths = run_analysis(config, targets_path=targets)
+            if "figures" in config:
+                trajectory = paths.get("CryoSTAR")
+                if trajectory is None:
+                    raise ValueError("Full pipeline requires a verified CryoSTAR trajectory")
+        if "figures" in config:
+            from src.figures.pipeline import run_figures
+
+            run_figures(config, trajectory_path=trajectory)
+    except (OSError, ValueError, RuntimeError, FloatingPointError, AssertionError, yaml.YAMLError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     return 0

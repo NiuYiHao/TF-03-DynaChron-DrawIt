@@ -1,0 +1,32 @@
+project:
+  name: DynaChron
+experiment:
+  seed: 42
+  deterministic: true
+paths:
+  raw_data: data/raw/demo
+  processed_data: data/processed
+  outputs: outputs
+  checkpoints: checkpoints
+
+analysis:
+  mode: full  # full or export_only
+  device: auto  # auto, cpu or cuda
+  targets: data/processed/np5.npz
+  library: data/raw/demo/md_ca_library.pdb
+  output_dir: outputs/analysis
+  pixel_a: 2.7090114
+  matching:
+    n_views: 384
+    seed: 43
+    reuse: true
+  training:
+    steps: 20
+    batch_size: 32
+    seed: 1
+    lr: 1.0e-4
+    reuse: true
+  rigid_control: false
+  export:
+    CryoSTAR: auto  # In full mode always use the current run.
+    CryoDyna: null  # Explicit NPZ path only.
