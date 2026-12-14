@@ -5,7 +5,6 @@ import pytest
 
 from src.figures.camera import _camera_basis, common_view
 
-
 FIRST = np.array([True, True, False])
 SECOND = ~FIRST
 

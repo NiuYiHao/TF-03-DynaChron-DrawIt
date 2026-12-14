@@ -72,7 +72,7 @@ def refine(
 
     fits = []
     for k, j in zip(model_ids, view_ids):
-        def loss(params):
+        def loss(params, j=j, k=k):
             rotation = Rotation.from_rotvec(params[:3]).as_matrix() @ views[j]
             prediction = reproject(models[k], rotation, params[3:], pixel_a, **projection_options)
             return -np.sum(target * prediction)
@@ -124,15 +124,15 @@ def run_matching(
     if output.suffix.lower() != ".npz" or output.resolve() == Path(targets_path).resolve():
         raise ValueError("Use a separate .npz file for matches.")
     ids, targets = read_targets(targets_path)
-    projection = dict(blur_sigma=blur_sigma, sigma_small=sigma_small, sigma_large=sigma_large,
-                      window_radius=window_radius, epsilon=epsilon)
+    projection = {"blur_sigma": blur_sigma, "sigma_small": sigma_small, "sigma_large": sigma_large,
+                      "window_radius": window_radius, "epsilon": epsilon}
     target_hash = sha256(np.ascontiguousarray(targets)).hexdigest()
     library_hash = sha256(library.read_bytes()).hexdigest()
-    settings = dict(
-        protocol="NP5-match-v1", frame_ids=ids.tolist(), targets_sha256=target_hash,
-        library_sha256=library_hash, pixel_size_A=pixel_a, projection=projection,
-        n_views=n_views, seed=seed, top_k=3, bounds=_BOUNDS, powell=_POWELL,
-    )
+    settings = {
+        "protocol": "NP5-match-v1", "frame_ids": ids.tolist(), "targets_sha256": target_hash,
+        "library_sha256": library_hash, "pixel_size_A": pixel_a, "projection": projection,
+        "n_views": n_views, "seed": seed, "top_k": 3, "bounds": _BOUNDS, "powell": _POWELL,
+    }
     signature = sha256(json.dumps(settings, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
     def verify(path):

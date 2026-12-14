@@ -119,7 +119,7 @@ def _check_group(data, rows, images, starts, n_atoms, pixel_a):
 def _load_group(path, ids, run_key):
     archive = np.load(path, allow_pickle=False)
     if not isinstance(archive, np.lib.npyio.NpzFile):
-        raise ValueError("Expected a group NPZ.")
+        raise ValueError("Expected a group NPZ.")  # noqa: TRY004 - invalid cache content triggers recomputation
     with archive as saved:
         np.testing.assert_array_equal(saved["frame_ids"], ids, strict=True)
         if saved["run_key"].item() != run_key:
@@ -165,16 +165,16 @@ def _train_groups(images, starts, models, residue_keys, output_dir, *, label, li
     serial = starts["pdb_model_ids"]
     chains = np.array([key[4] for key in residue_keys])
     numbers = np.array([int(key[5:9]) for key in residue_keys])
-    config = dict(
-        method="CryoSTAR atom VAE/E3; NP5 projection", protocol="NP5-star-v2",
-        steps_per_template=steps, batch=batch_size, seed=seed, lr=lr,
-        pixel_size_A=pixel_a, torch=str(torch.__version__), device=str(device),
-        hardware=torch.cuda.get_device_name(device) if device.type == "cuda" else platform.processor(),
-        cuda=torch.version.cuda, numpy=np.__version__, scipy=scipy.__version__,
-        deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
-        threads=torch.get_num_threads(), tf32=False, library_sha256=library_hash,
-        match_signature=signature, training_label=label, readout="posterior mean; final step",
-    )
+    config = {
+        "method": "CryoSTAR atom VAE/E3; NP5 projection", "protocol": "NP5-star-v2",
+        "steps_per_template": steps, "batch": batch_size, "seed": seed, "lr": lr,
+        "pixel_size_A": pixel_a, "torch": str(torch.__version__), "device": str(device),
+        "hardware": torch.cuda.get_device_name(device) if device.type == "cuda" else platform.processor(),
+        "cuda": torch.version.cuda, "numpy": np.__version__, "scipy": scipy.__version__,
+        "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
+        "threads": torch.get_num_threads(), "tf32": False, "library_sha256": library_hash,
+        "match_signature": signature, "training_label": label, "readout": "posterior mean; final step",
+    }
     config_text = json.dumps(config, sort_keys=True)
     run_key = _digest(config_text, ids, serial, starts["candidate_ids"], starts["cc"], images,
                       models, starts["rotations"], starts["shifts_xy_px"], residue_keys)

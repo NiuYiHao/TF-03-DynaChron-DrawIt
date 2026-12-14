@@ -42,9 +42,9 @@ def _train(config, targets, output):
     scale = float(_required(config, "analysis.pixel_a", float))
     if scale <= 0:
         raise ValueError("analysis.pixel_a must be positive")
-    matching = _options(config, "matching", dict(n_views=int, seed=int, reuse=bool))
-    training = _options(config, "training", dict(steps=int, batch_size=int, seed=int,
-                                                  lr=float, reuse=bool))
+    matching = _options(config, "matching", {"n_views": int, "seed": int, "reuse": bool})
+    training = _options(config, "training", {"steps": int, "batch_size": int, "seed": int,
+                                                  "lr": float, "reuse": bool})
     control = params.get("rigid_control", False)
     if type(control) is not bool:
         raise ValueError("analysis.rigid_control must be boolean")

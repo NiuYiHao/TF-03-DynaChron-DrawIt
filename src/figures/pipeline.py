@@ -10,7 +10,6 @@ from .assembly import assemble, choose_frames
 from .rendering import render_frames
 from .trajectory import find_trajectory, read_trajectory
 
-
 _LOG = logging.getLogger("Figures")
 
 

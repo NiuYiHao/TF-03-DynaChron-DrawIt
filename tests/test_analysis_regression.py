@@ -196,9 +196,9 @@ def test_archive_export_and_device_comparison(reference, tmp_path):
         np.testing.assert_array_equal(cpu[key], cuda[key])
     distance = np.linalg.norm(cpu["coords_A"].astype(float) - cuda["coords_A"], axis=2)
     delta = cpu["cc_after"] - cuda["cc_after"]
-    comparison = dict(frame_ids=ids, rmsd_A=np.sqrt((distance**2).mean(1)),
-                      max_distance_A=distance.max(1), cc_cpu=cpu["cc_after"],
-                      cc_cuda=cuda["cc_after"], delta_cc=delta)
+    comparison = {"frame_ids": ids, "rmsd_A": np.sqrt((distance**2).mean(1)),
+                      "max_distance_A": distance.max(1), "cc_cpu": cpu["cc_after"],
+                      "cc_cuda": cuda["cc_after"], "delta_cc": delta}
     for key, values in comparison.items():
         assert values.shape == (150,) and np.isfinite(values).all()
         print(key, np.percentile(values, [0, 50, 95, 100]))

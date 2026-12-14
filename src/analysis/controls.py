@@ -17,9 +17,9 @@ def _simulate(ref, pixel_a):
     angles = ids[:, None] * np.deg2rad(2.4) * axis
     rotations = Rotation.from_rotvec(angles).as_matrix() @ Rotation.random(random_state=731).as_matrix()
     images = np.stack([project(ref @ r.T, pixel_a) for r in rotations])
-    control = dict(frame_ids=ids, pdb_model_ids=np.ones(len(ids), dtype=int),
-                   candidate_ids=np.zeros(len(ids), dtype=int), rotations=rotations,
-                   shifts_xy_px=np.zeros((len(ids), 2)), cc=(images * images).sum((1, 2)))
+    control = {"frame_ids": ids, "pdb_model_ids": np.ones(len(ids), dtype=int),
+                   "candidate_ids": np.zeros(len(ids), dtype=int), "rotations": rotations,
+                   "shifts_xy_px": np.zeros((len(ids), 2)), "cc": (images * images).sum((1, 2))}
     return images, control
 
 

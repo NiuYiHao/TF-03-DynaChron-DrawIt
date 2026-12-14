@@ -49,8 +49,6 @@ def calc_kl_loss(mu, log_var, free_bits, reduction="mean"):
     kld_loss = torch.mean(kld_loss, dim=1)  # (bsz, )
     if reduction == "mean":
         kld_loss = torch.mean(kld_loss)  # averaged over bsz x z-dim
-    elif reduction == "none":
-        kld_loss = kld_loss
-    else:
+    elif reduction != "none":
         raise NotImplementedError
     return kld_loss

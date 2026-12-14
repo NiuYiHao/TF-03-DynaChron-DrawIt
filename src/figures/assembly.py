@@ -10,7 +10,13 @@ from matplotlib.lines import Line2D
 from PIL import Image
 
 from .domains import backbone_edges
-from .rendering import PALETTE, RenderedFrames, frame_signature, png_metadata, read_frame
+from .rendering import (
+    PALETTE,
+    RenderedFrames,
+    frame_signature,
+    png_metadata,
+    read_frame,
+)
 from .trajectory import read_trajectory
 
 
@@ -84,7 +90,7 @@ def assemble(picks, frames: RenderedFrames, trajectory_path, output_path, *,
     expected = frame_signature(pdb_bytes, keys, backbone_edges(keys), rrm1, rrm2, palette, dpi, panel_in)
     if frames.render_id != expected or not np.isin(selected, ids).all():
         raise ValueError("RenderID or selected frames do not match the trajectory and settings")
-    metadata = dict(RenderID=expected, FrameIDs=",".join(map(str, selected)), Source=source.name)
+    metadata = {"RenderID": expected, "FrameIDs": ",".join(map(str, selected)), "Source": source.name}
     plate = _plate(selected, frames, palette, dpi, panel_in)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:

@@ -12,18 +12,18 @@ from src.analysis.trajectory import export_trajectories, load_refined, refined_s
 def archive(path, offset=0, reverse=False, **changes):
     ref = np.array([[0., 0., 0.], [2., 0., 0.], [0., 3., 0.], [1., 1., 7.]])
     order = slice(None, None, -1 if reverse else 1)
-    data = dict(
-        frame_ids=np.arange(149, -1, -1),
-        coords_A=np.tile(ref[order], (150, 1, 1)),
-        frame0_reference_A=ref[order] + offset,
-        rotations=np.tile(np.eye(3), (150, 1, 1)),
-        shifts_xy_px=np.tile([1., -2.], (150, 1)),
-        cc_after=np.arange(149, -1, -1) / 150,
-        pixel_size_A=2., chain_ids=np.full(4, "X"),
-        residue_ids=np.array([104, 104, 176, 192])[order],
-        insertion_codes=np.array(["", "A", "", ""])[order],
-        residue_names=np.full(4, "ALA"),
-    )
+    data = {
+        "frame_ids": np.arange(149, -1, -1),
+        "coords_A": np.tile(ref[order], (150, 1, 1)),
+        "frame0_reference_A": ref[order] + offset,
+        "rotations": np.tile(np.eye(3), (150, 1, 1)),
+        "shifts_xy_px": np.tile([1., -2.], (150, 1)),
+        "cc_after": np.arange(149, -1, -1) / 150,
+        "pixel_size_A": 2., "chain_ids": np.full(4, "X"),
+        "residue_ids": np.array([104, 104, 176, 192])[order],
+        "insertion_codes": np.array(["", "A", "", ""])[order],
+        "residue_names": np.full(4, "ALA"),
+    }
     data.update(changes)
     np.savez(path, **data)
     return path

@@ -55,8 +55,8 @@ def test_residue_gaps_chains_and_tied_variances():
 def test_preflight_partial_batch_and_bad_inputs():
     models = np.array([[[1., 2., 0.], [-2., 1., 1.]]])
     images = np.repeat(reproject(models[0], np.eye(3), [0, 0], 1.)[None], 33, 0)
-    starts = dict(pdb_model_ids=np.ones(33, int), rotations=np.tile(np.eye(3), (33, 1, 1)),
-                  shifts_xy_px=np.zeros((33, 2)), cc=np.ones(33))
+    starts = {"pdb_model_ids": np.ones(33, int), "rotations": np.tile(np.eye(3), (33, 1, 1)),
+                  "shifts_xy_px": np.zeros((33, 2)), "cc": np.ones(33)}
     projector = NP5Projector(1.)
     assert preflight(images, starts, models, projector) < 1e-5
     starts["cc"][-1] = 0

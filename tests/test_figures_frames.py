@@ -23,7 +23,7 @@ def source(tmp_path):
 
 
 def render(path, **changes):
-    options = dict(rrm1=("X", 1, 2), rrm2=("X", 3, 4))
+    options = {"rrm1": ("X", 1, 2), "rrm2": ("X", 3, 4)}
     options.update(changes)
     return rendering.render_frames(path, path.parent / "frames", **options)
 
@@ -75,7 +75,7 @@ def test_isolated_atom_uses_distinct_renderer_version(source):
 @pytest.mark.parametrize("field", ["FrameID", "RenderID", "dpi", "size"])
 def test_reject_wrong_frame_metadata_and_dimensions(source, field):
     result = render(source)
-    args = dict(fid=7, render_id=result.render_id, dpi=300, side=420)
+    args = {"fid": 7, "render_id": result.render_id, "dpi": 300, "side": 420}
     key, value = {"FrameID": ("fid", 42), "RenderID": ("render_id", "different"),
                   "dpi": ("dpi", 96), "size": ("side", 419)}[field]
     args[key] = value

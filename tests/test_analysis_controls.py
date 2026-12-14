@@ -9,7 +9,6 @@ from scipy.spatial.transform import Rotation
 from src.analysis import controls
 from src.analysis.cryostar import training
 
-
 TRIANGLE = np.array([[1., 0., 0.], [0., 1., 0.], [-1., -1., 0.]])
 REF = np.vstack((TRIANGLE, TRIANGLE + [0., 0., 6.]))
 NUMBERS = np.array([104, 105, 176, 192, 193, 262])

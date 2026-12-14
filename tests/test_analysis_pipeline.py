@@ -37,8 +37,8 @@ def test_export_only_without_library_or_training(analysis, tmp_path):
     config, train, export = analysis
     dyna = tmp_path / "cryo.npz"
     dyna.touch()
-    config["analysis"] = dict(mode="export_only", targets="input.npz", output_dir=tmp_path,
-                              export={"CryoDyna": str(dyna)})
+    config["analysis"] = {"mode": "export_only", "targets": "input.npz", "output_dir": tmp_path,
+                              "export": {"CryoDyna": str(dyna)}}
     pipeline.run_analysis(config)
     train.assert_not_called()
     assert export.call_args.args[0] == {"CryoDyna": dyna}

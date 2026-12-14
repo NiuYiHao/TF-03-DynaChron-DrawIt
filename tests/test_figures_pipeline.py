@@ -36,7 +36,7 @@ def test_explicit_cli_and_ambiguous_failure(case):
     config, pdb = case
     args = [sys.executable, str(PROJECT_ROOT / "main.py"), "--config", str(config)]
     result = subprocess.run([*args, "--trajectory-pdb", str(pdb)], cwd=config.parent,
-                            capture_output=True, text=True)
+                            check=False, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert "Frames: 3; selected: [3, 70]" in result.stdout
     assert "[Analysis]" not in result.stdout and "[Preprocessing]" not in result.stdout
@@ -44,7 +44,7 @@ def test_explicit_cli_and_ambiguous_failure(case):
     before = output.read_bytes()
     with Image.open(output) as image:
         assert image.info["FrameIDs"] == "3,70" and image.info["Source"] == pdb.name
-    failure = subprocess.run(args, cwd=config.parent, capture_output=True, text=True)
+    failure = subprocess.run(args, cwd=config.parent, check=False, capture_output=True, text=True)
     assert failure.returncode == 1 and "Multiple trajectories" in failure.stderr
     assert output.read_bytes() == before
 

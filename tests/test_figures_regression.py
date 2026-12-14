@@ -36,11 +36,11 @@ def reference():
 def _original(cells, source):
     original = {}
     for idx in (2, 4, 7, 8, 11, 12):
-        exec("".join(cells[idx]["source"]), original)
+        exec("".join(cells[idx]["source"]), original)  # noqa: S102 - notebook hash verified by reference fixture
     ids, xyz, keys = original["read_trajectory"](source)
     original.update(trajectory_path=source, frame_ids=ids, coords=xyz, residue_ids=keys)
     geometry = "".join(cells[9]["source"]).split("frames_dir =", 1)[0]
-    exec(geometry, original)
+    exec(geometry, original)  # noqa: S102 - notebook hash verified by reference fixture
     return original
 
 

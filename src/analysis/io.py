@@ -8,7 +8,6 @@ from numpy.typing import NDArray
 
 from .projection import reproject
 
-
 # Array index k corresponds to PDB MODEL k + 1 and original MD frame 16 * k.
 MD_FRAME_IDS = tuple(range(0, 512, 16))
 N_RESIDUES = 414

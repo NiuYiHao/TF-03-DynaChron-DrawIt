@@ -19,8 +19,8 @@ def run(tmp_path, monkeypatch):
     shifts = np.array([[0., .1], [.2, 0.], [.4, .1]])
     images = np.stack([tr.reproject(models[s-1], r, h, 1.)
                        for s, r, h in zip(serial, rot, shifts)])
-    starts = dict(frame_ids=ids, pdb_model_ids=serial, candidate_ids=(serial-1)*16,
-                  rotations=rot, shifts_xy_px=shifts, cc=np.ones(3))
+    starts = {"frame_ids": ids, "pdb_model_ids": serial, "candidate_ids": (serial-1)*16,
+                  "rotations": rot, "shifts_xy_px": shifts, "cc": np.ones(3)}
     monkeypatch.setattr(tr, "read_targets", lambda path: (ids, images))
     monkeypatch.setattr(tr, "read_starts", lambda *a, **kw: starts)
     monkeypatch.setattr(tr, "read_library", lambda *a, **kw: (models, keys))

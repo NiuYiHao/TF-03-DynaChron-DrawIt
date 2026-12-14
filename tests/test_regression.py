@@ -11,7 +11,6 @@ import pytest
 from src.preprocessing import run_preprocessing
 from src.utils import PROJECT_ROOT, load_config
 
-
 # Step 0 fingerprint prevents accidentally testing against a new pipeline output.
 REFERENCE_SHA256 = "756cc32d5782c41057669c60ca6f059cb207d144a32c0ab3e76f7460b33be9c5"
 

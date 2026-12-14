@@ -3,7 +3,6 @@
 # DynaChron: regrouped the embedded definitions and made imports explicit.
 # See source.py for attribution, upstream paths and the full license.
 """CryoSTAR residual MLPs and variational autoencoder."""
-from typing import List, Union
 
 import torch
 from torch import nn
@@ -23,7 +22,7 @@ class ResLinear(nn.Module):
 
 class MLP(nn.Module):
 
-    def __init__(self, in_dims: List[int], out_dims: List[int]):
+    def __init__(self, in_dims: list[int], out_dims: list[int]):
         super().__init__()
         self.in_dims = in_dims
         self.out_dims = out_dims
@@ -41,7 +40,7 @@ class MLP(nn.Module):
 
 class VAEEncoder(nn.Module):
 
-    def __init__(self, in_dim: int, hidden_dim: Union[int, List[int]], out_dim: int, num_hidden_layers=3):
+    def __init__(self, in_dim: int, hidden_dim: int | list[int], out_dim: int, num_hidden_layers=3):
         super().__init__()
         self.in_dim = in_dim
         if isinstance(hidden_dim, int):
@@ -71,7 +70,7 @@ class VAEEncoder(nn.Module):
 
 class Decoder(nn.Module):
 
-    def __init__(self, in_dim: int, hidden_dim: Union[int, List[int]], out_dim: int, num_hidden_layers=3):
+    def __init__(self, in_dim: int, hidden_dim: int | list[int], out_dim: int, num_hidden_layers=3):
         super().__init__()
         self.in_dim = in_dim
         if isinstance(hidden_dim, int):
@@ -110,9 +109,9 @@ class VAE(nn.Module):
         encoder_cls: str,
         decoder_cls: str,
         in_dim: int,
-        e_hidden_dim: Union[int, list, tuple],
+        e_hidden_dim: int | list | tuple,
         latent_dim: int,
-        d_hidden_dim: Union[int, list, tuple],
+        d_hidden_dim: int | list | tuple,
         out_dim: int,
         e_hidden_layers: int,
         d_hidden_layers: int,
@@ -121,7 +120,7 @@ class VAE(nn.Module):
         if encoder_cls == "MLP":
             self.encoder = VAEEncoder(in_dim, e_hidden_dim, latent_dim, e_hidden_layers)
         else:
-            raise Exception()
+            raise ValueError(f"Unsupported encoder: {encoder_cls}")
 
         if decoder_cls == "MLP":
             self.decoder = Decoder(latent_dim, d_hidden_dim, out_dim, d_hidden_layers)

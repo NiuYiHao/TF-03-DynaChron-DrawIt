@@ -12,7 +12,11 @@ import yaml
 def _run_preprocessing(config: dict) -> Path:
     import numpy as np
 
-    from src.preprocessing import PROJECT_ROOT, load_and_preprocess_frame, run_preprocessing
+    from src.preprocessing import (
+        PROJECT_ROOT,
+        load_and_preprocess_frame,
+        run_preprocessing,
+    )
 
     log = logging.getLogger("Preprocessing")
     dataset = config["dataset"]

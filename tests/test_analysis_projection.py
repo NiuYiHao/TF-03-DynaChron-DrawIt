@@ -5,7 +5,13 @@ import pytest
 from scipy.ndimage import gaussian_filter
 from scipy.spatial.transform import Rotation
 
-from src.analysis.projection import _rasterize, make_bank, make_views, project, reproject
+from src.analysis.projection import (
+    _rasterize,
+    make_bank,
+    make_views,
+    project,
+    reproject,
+)
 
 
 def test_bilinear_accumulation_and_depth():
@@ -61,7 +67,7 @@ def test_notebook_precision_and_cc(dtype):
 
 def test_reproject_forwards_filter_parameters():
     xyz = np.array([[0.0, 0.5, 0.0]])
-    options = dict(blur_sigma=0.5, sigma_small=1, sigma_large=5, window_radius=12, epsilon=0.1)
+    options = {"blur_sigma": 0.5, "sigma_small": 1, "sigma_large": 5, "window_radius": 12, "epsilon": 0.1}
     result = reproject(xyz, np.eye(3), np.zeros(2), 1, **options)
     np.testing.assert_array_equal(result, project(xyz, 1, **options))
     assert not np.array_equal(result, project(xyz, 1))

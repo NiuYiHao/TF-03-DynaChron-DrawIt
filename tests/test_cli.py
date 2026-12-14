@@ -10,13 +10,12 @@ import pytest
 import yaml
 from PIL import Image
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def run_cli(*args):
     return subprocess.run(
-        [sys.executable, "main.py", *args], cwd=ROOT, capture_output=True, text=True
+        [sys.executable, "main.py", *args], cwd=ROOT, check=False, capture_output=True, text=True
     )
 
 

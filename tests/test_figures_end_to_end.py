@@ -2,10 +2,10 @@
 
 import hashlib
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 from time import perf_counter
 
 import numpy as np
@@ -25,7 +25,7 @@ def _run(root, config):
     result = subprocess.run(
         [sys.executable, "main.py", "--config", f"configs/{config}.yaml"], cwd=root,
         env=dict(os.environ, MPLBACKEND="Agg", PYTHONPATH="", PYTHONIOENCODING="utf-8"),
-        capture_output=True, encoding="utf-8", timeout=1800,
+        check=False, capture_output=True, encoding="utf-8", timeout=1800,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     print(config, round(perf_counter() - start, 2), "seconds")

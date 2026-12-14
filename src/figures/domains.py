@@ -1,11 +1,11 @@
 """Assign chain-specific, inclusive residue intervals in trajectory order."""
 
+import itertools
 from collections.abc import Sequence
 from typing import NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
-
 
 ResidueKey = tuple[str, int, str]
 Region = tuple[str, int, int]
@@ -48,18 +48,18 @@ def identify_domains(
 def backbone_edges(keys: Sequence[ResidueKey]) -> NDArray[np.int_]:
     """Return start indices i for continuous C-alpha links from i to i + 1."""
     edges = []
-    for i, (left, right) in enumerate(zip(keys, keys[1:])):
+    for i, (left, right) in enumerate(itertools.pairwise(keys)):
         chain, number, code = left
         other, next_number, next_code = right
         if chain != other:
             continue
         # A run such as 10, 10A, 10B may continue to 11, but not directly to 11A.
-        if next_number == number + 1 and next_code == "":
+        if next_number == number + 1 and next_code == "" or next_number == number and (
+            (not code and next_code == "A")
+            or (
+                len(code) == len(next_code) == 1 and code.isascii()
+                and code.isalnum() and next_code.isalnum() and ord(next_code) == ord(code) + 1
+            )
+        ):
             edges.append(i)
-        elif next_number == number:
-            if not code and next_code == "A":
-                edges.append(i)
-            elif (len(code) == len(next_code) == 1 and code.isascii()
-                  and code.isalnum() and next_code.isalnum() and ord(next_code) == ord(code) + 1):
-                edges.append(i)
     return np.asarray(edges, dtype=int)

@@ -5,7 +5,6 @@ import pytest
 
 from src.figures.rendering import _strokes, draw_frame
 
-
 BLUE = [39, 125, 168]
 ORANGE = [212, 123, 38]
 

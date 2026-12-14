@@ -1,5 +1,6 @@
 """Experimental image preprocessing for DynaChron."""
 
+import itertools
 import os
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -185,7 +186,7 @@ def export_frames(frames: Iterable[int], config: dict, output_path: str | Path) 
     ):
         raise ValueError("Expected a non-empty sequence of integer frame IDs.")
     ids = [int(i) for i in ids]
-    if ids[0] != 0 or any(a >= b for a, b in zip(ids, ids[1:])):
+    if ids[0] != 0 or any(a >= b for a, b in itertools.pairwise(ids)):
         raise ValueError("Frame IDs must start at 0 and be strictly increasing.")
     if config.get("preprocessing", {}).get("crop_size", 64) != 64:
         raise ValueError("Notebook 02 requires 64 x 64 crops.")

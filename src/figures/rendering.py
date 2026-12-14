@@ -1,5 +1,6 @@
 """Render and verify trajectory frames on an off-screen Agg canvas."""
 
+import itertools
 import re
 from hashlib import sha256
 from pathlib import Path
@@ -17,7 +18,6 @@ from PIL import Image, PngImagePlugin
 from .camera import common_view
 from .domains import backbone_edges, identify_domains
 from .trajectory import read_trajectory
-
 
 PALETTE = ("#C9CFD2", "#277DA8", "#D47B26")
 
@@ -80,7 +80,7 @@ def draw_frame(points, domains, edges, limit, *, palette=PALETTE, dpi=300,
     # snapping for connected chains and split only contiguous runs in depth order.
     colors = np.asarray(palette)[labels]
     boundaries = np.r_[0, np.flatnonzero(np.diff(unsnapped)) + 1, len(segments)]
-    for start, stop in zip(boundaries, boundaries[1:]):
+    for start, stop in itertools.pairwise(boundaries):
         ax.add_collection(LineCollection(
             segments[start:stop], colors=colors[start:stop], linewidths=widths[start:stop],
             capstyle="round", snap=False if unsnapped[start] else None,

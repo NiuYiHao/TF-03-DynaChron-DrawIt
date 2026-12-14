@@ -181,7 +181,7 @@ def read_trajectory(path):
             elif line.startswith("ENDMDL"):
                 if meta is None or not atoms:
                     raise ValueError("空的 PDB 模型。")
-                def vector(key):
+                def vector(key, meta=meta):
                     values = np.array([float(v) for v in meta[key].split()])
                     if values.shape != (3,) or not np.isfinite(values).all():
                         raise ValueError(f"请核对 PDB 中的 {key}")
