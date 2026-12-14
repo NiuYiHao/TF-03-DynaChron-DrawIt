@@ -38,6 +38,10 @@ def run_figures(config: dict, trajectory_path=None) -> Path:
     _LOG.info("Frames: %d; selected: %s", len(ids), picks.tolist())
     frames = render_frames(source, output / "frames", **options)
     plate = assemble(picks, frames, source, output / "figures" / "trajectory.png", **options)
+    if trajectory_path is not None and "preprocessing" in config and "analysis" in config:
+        from .validation import validation_report
+
+        validation_report(config, source, frames, picks, plate.parent)
     _LOG.info("Frames saved: %s (RenderID %s)", output / "frames", frames.render_id)
     _LOG.info("Saved: %s", plate)
     _LOG.info("Completed successfully.")

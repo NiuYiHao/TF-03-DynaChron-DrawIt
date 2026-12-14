@@ -20,7 +20,7 @@ def plot_preprocessing(result: FrameResult, frame_id: int = 0) -> Figure:
     panels = (
         (result.image, f"Frame {frame_id}"),
         (result.crop, "Crop"),
-        (result.target, "Fit input"),
+        (result.target, "Inverted & filtered"),
     )
     for ax, (pixels, title) in zip(axes, panels):
         ax.imshow(pixels, cmap="gray")

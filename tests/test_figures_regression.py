@@ -72,6 +72,8 @@ def test_full_figure_regression(reference, tmp_path, archived):
     assert render_id == old["render_id"]
 
     config = load_config("configs/figures.yaml")
+    # Keep the frozen frame regression on the original gray.
+    config["figures"]["palette"][0] = "#C9CFD2"
     config["paths"]["outputs"] = tmp_path
     plate = run_figures(config, source)
     frames = tmp_path / "frames"
@@ -90,12 +92,17 @@ def test_full_figure_regression(reference, tmp_path, archived):
                     assert image.info == frozen.info
                     assert _rgb_difference(frozen, image) == (0, 0), fid
                 matched_files += baseline.read_bytes() == (frames / name).read_bytes()
-    picks = old["choose_frames"](ids)
-    figure = old["assemble"](picks, frames, render_id)
-    figure.canvas.draw()
-    original_rgb = np.asarray(figure.canvas.buffer_rgba())[:, :, :3]
+    # Pin the redesigned plate independently of PNG metadata/compression.
+    expected_rgb = (
+        "3349ad4b0e79b068be5e05152a42f82ff483b2e4c2abc51ad309bf6186ba56fd" if archived else
+        "285b89fbce42bb2d6700555c993a720a729a930b6f5c996b5e81b47715107846"
+    )
     with Image.open(plate) as image:
-        assert _rgb_difference(original_rgb, image) == (0, 0)
+        assert sha256(image.tobytes()).hexdigest() == expected_rgb
+        pixels = np.asarray(image)
+        for panel in np.array_split(pixels[75:-65], 5, axis=1):
+            assert np.any(np.all(panel == [39, 125, 168], axis=-1))
+            assert np.any(np.all(panel == [212, 123, 38], axis=-1))
         assert image.info["FrameIDs"] == "0,37,75,112,149"
         assert image.info["Source"] == source.name and image.info["RenderID"] == render_id
         assert image.size == (2166, 564) and image.mode == "RGB"

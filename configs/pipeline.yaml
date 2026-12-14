@@ -68,7 +68,7 @@ figures:
   trajectory_pdb: null  # Use the verified CryoSTAR trajectory returned by analysis.
   rrm1: [X, 104, 176]
   rrm2: [X, 192, 262]
-  palette: ["#C9CFD2", "#277DA8", "#D47B26"]
+  palette: ["#909CA3", "#277DA8", "#D47B26"]
   dpi: 300
   panel_in: 1.40
   n_show: 5

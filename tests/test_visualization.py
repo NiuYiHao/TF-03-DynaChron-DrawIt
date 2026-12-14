@@ -23,7 +23,7 @@ def test_preview_panels_and_overlays(frame):
     fig = plot_preprocessing(frame, 75)
     try:
         assert isinstance(fig, Figure)
-        assert [a.get_title() for a in fig.axes] == ["Frame 75", "Crop", "Fit input"]
+        assert [a.get_title() for a in fig.axes] == ["Frame 75", "Crop", "Inverted & filtered"]
         for ax, pixels in zip(fig.axes, (frame.image, frame.crop, frame.target)):
             np.testing.assert_array_equal(ax.images[0].get_array(), pixels)
             assert ax.images[0].get_cmap().name == "gray"
