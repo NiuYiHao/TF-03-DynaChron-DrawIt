@@ -20,13 +20,18 @@ conda activate dynachron
 在项目根目录执行以下命令。
 
 ```bash
-<运行命令> --config configs/demo.yaml
+conda activate dynachron
+python main.py --config configs/demo.yaml
 ```
 
 成功后，终端会显示以下信息。
 
 ```text
-<成功日志中的关键行>
+[Preprocessing] Processing 150 frames
+[Preprocessing] Target shape: (150, 64, 64)
+[Preprocessing] Saved: data/processed/np5.npz
+[Preprocessing] Saved: outputs/preprocessing_preview.png
+[Preprocessing] Completed successfully.
 ```
 
-打开 `outputs/<结果文件名>`，应能看到<可核对的结果>。
+打开 `outputs/preprocessing_preview.png`，可以看到原图、裁剪后的图、去噪后的图。

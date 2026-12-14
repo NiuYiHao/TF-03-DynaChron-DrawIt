@@ -4,7 +4,7 @@
 **当前阶段**　探索性开发与模块化  
 **重构对象**　`notebooks/01_Preprocessing.ipynb`  
 **验证数据**　TDP-43 NP5，完整 150 帧  
-**状态**　待实施
+**状态**　Step 0–9 已按本次授权范围完成。Step 9 完成 7/7 项，README 仅提供草稿，完整数据准备说明尚未发布。
 
 ## 1. 项目目标
 
@@ -182,23 +182,58 @@ $$
 
 ### Step 0 — 建立重构前的结果基准
 
-- [ ] 保留原始 `01_Preprocessing.ipynb` 的 Git 版本。
-- [ ] 检查原始影像和掩膜的 150 对文件。
-- [ ] 将现有 `D:/Data-DynaChron/np5.npz` 作为只读参考结果。
-- [ ] 记录参考文件 SHA-256、数组形状、数据类型及帧号。
-- [ ] 确保重构后的程序使用独立输出位置。
+- [x] 保留原始 `01_Preprocessing.ipynb` 的 Git 版本。
+- [x] 检查原始影像和掩膜的 150 对文件。
+- [x] 将现有 `D:/Data-DynaChron/np5.npz` 作为只读参考结果。
+- [x] 记录参考文件 SHA-256、数组形状、数据类型及帧号。
+- [x] 确认重构计划中的输出位置与参考文件路径独立。
 
 **验收标准**　参考文件包含 150 帧，帧号为 0–149，能够用于后续逐帧数值对比。
+
+#### 检查结果（2026-12-13）
+
+**通过。** `frame_ids` 与 `np.arange(150)` 完全一致。参考文件只读打开，大小为 9,095,391 字节。计划输出 `data/processed/np5.npz` 位于项目内，检查时该文件不存在。本次未生成新结果，新旧结果的逐帧回归比较留待重构后执行。
+
+| 基准项 | 记录值 |
+|---|---|
+| Notebook 最近一次修改提交 | `42e5b360d3891ba9a3d8ca893dede8fcdb80eb5f` |
+| Notebook Git blob（工作区与 HEAD 一致） | `2d0d077800d3fbb72e67dcbb279bc7afb587297e` |
+| Notebook SHA-256 | `751637fc0bfeac243a3a72fbebb0bed1cd1271171d8eb92fef51a46eed48d9a4` |
+| 参考 NPZ SHA-256 | `756cc32d5782c41057669c60ca6f059cb207d144a32c0ab3e76f7460b33be9c5` |
+
+**参考 NPZ 实测字段**
+
+| 字段 | 形状 | NumPy dtype |
+|---|---|---|
+| `frame_ids` | `(150,)` | `int64` |
+| `centers_xy` | `(150, 2)` | `float64` |
+| `raw` | `(150, 64, 64)` | `float64` |
+| `targets` | `(150, 64, 64)` | `float64` |
+| `image_dir` | `()` | `<U60` |
+| `image_names` | `(150,)` | `<U9` |
+| `mask_dir` | `()` | `<U62` |
+| `mask_names` | `(150,)` | `<U9` |
+
+**逐帧检查**
+
+- 原图与掩膜分别来自 `D:/Data-DynaChron/20250103_E2S5_TDP-43 150mM NaCl_NP5_origin` 和 `D:/Data-DynaChron/20250103_E2S5_TDP-43 150mM NaCl_NP5_mask_new`。两组文件名均从 `00000.png` 到 `00149.png`，与 NPZ 记录一致。全部 150 对均可解码，尺寸均为 137 × 137。
+- 以灰度值 `> 127` 判定前景，每帧均有前景和背景。重新计算的 150 个质心按 `(x, y)` 排列后与 `centers_xy` 完全一致。
+- `centers_xy`、`raw`、`targets` 均无 NaN 或无穷值。逐帧计算后，`targets` 的均值绝对值最大为 `7.589415207398531e-19`，L2 范数与 1 的最大绝对误差为 `1.3322676295501878e-15`，均满足 Step 8 的阈值。
+
+**输入文件校验值**　原图和掩膜分别按帧号升序计算每个 PNG 的 SHA-256，将 150 个二进制摘要依次拼接后再计算一次 SHA-256。
+
+- 原图组 `b7db551bade00e466a583bf7436c07784ba75ad1a7a5b5960f2035ec75056ea7`
+- 掩膜组 `6c5cd89aa7a9ec35be0d62788665114dc153a3cdf00d0fc67240d8aa31951093`
 
 ### Step 1 — 抽离公共数学计算
 
 目标文件为 `src/filters.py`。
 
-- [ ] 抽离超高斯窗生成函数。
-- [ ] 抽离 DoG 滤波及窗口加权函数。
-- [ ] 抽离去均值和 L2 归一化函数。
-- [ ] 编写函数文档和类型标注。
-- [ ] 使用人工构造数据进行单元测试。
+- [x] 抽离超高斯窗生成函数。
+- [x] 抽离 DoG 滤波及窗口加权函数。
+- [x] 抽离去均值和 L2 归一化函数。
+- [x] 编写函数文档和类型标注。
+- [x] 使用人工构造数据进行单元测试。
 
 | 函数 | 输入 | 输出 |
 |---|---|---|
@@ -215,16 +250,56 @@ $$
 - 归一化后均值接近 0，L2 范数接近 1。
 - 零范数输入触发明确异常。
 
+#### 检查结果（2026-12-13）
+
+**通过。** 在 `dynachron` 环境（NumPy 2.2.6、SciPy 1.15.2、pytest 9.2.0）中运行 `python -m pytest tests/test_filters.py -q`，9 项测试全部通过。AnyIO 的 pytest 插件产生 1 条关于 pytest 10 移除旧别名的警告。
+
+| 检查项 | 实测结果 |
+|---|---|
+| 超高斯窗 | 63 × 63 和 64 × 64 窗口均上下、左右对称。64 × 64 窗口与 01 原公式逐元素相等。 |
+| DoG 与窗口加权 | 对边缘脉冲、线性梯度、固定种子 42 的均匀噪声分别使用 `-crop`，三组输出均与 01 原公式逐元素相等。 |
+| 归一化 | 三组输出均与原公式逐元素相等。均值绝对值 ≤ 1e-7，L2 范数与 1 的绝对误差 ≤ 1e-6。输入保持不变，自定义 ε 生效。 |
+| 异常输入 | 零范数、窗口形状不匹配、半径为零、滤波尺度顺序颠倒及负 ε 均触发 `ValueError`。 |
+
+本次仅验证 `src/filters.py` 的公共计算。原 Notebook 保持不变，尚未接入单帧预处理或执行 NP5 全量回归。
+
 ### Step 2 — 抽离单帧预处理
 
 目标文件为 `src/preprocessing.py`。
 
-- [ ] 实现灰度影像读取。
-- [ ] 实现掩膜二值化及有效性检查。
-- [ ] 实现前景质心计算。
-- [ ] 实现亚像素中心裁剪。
-- [ ] 调用 Step 1 的公共滤波函数。
-- [ ] 使用 `FrameResult` 统一单帧返回结果。
+- [x] 实现灰度影像读取。
+- [x] 实现掩膜二值化及有效性检查。
+- [x] 实现前景质心计算。
+- [x] 实现亚像素中心裁剪。
+- [x] 调用 Step 1 的公共滤波函数。
+- [x] 使用 `FrameResult` 统一单帧返回结果。
+
+**第 1 项检查结果（2026-12-13）**　`load_grayscale(path)` 沿用 01 的 Pillow `convert("L")`，返回二维 `float64` 数组，保留 0–255 灰度范围。在 `dynachron` 环境运行 `python -m pytest tests/test_preprocessing.py -q`，3 项测试均通过，覆盖灰度 PNG 像素与形状保留、RGB 转灰度、缺失文件异常。测试使用临时文件，尚未进行单帧全流程验收。
+
+**第 2 项检查结果（2026-12-13）**　`binarize_mask(grayscale, image_shape, threshold=127)` 返回二维布尔掩膜，保留原始灰度数组。按 01 的严格大于规则，127 属于背景，128 属于前景。新增 6 项测试，覆盖默认阈值边界、自定义阈值、尺寸不一致、非二维输入、全背景和全前景。后四种情况均触发 `ValueError`。在 `dynachron` 环境运行 `python -m pytest tests -q`，全部 18 项通过，另有 1 条 AnyIO 插件兼容性警告。本次使用人工数据，未执行 NP5 全量回归。
+
+**第 3 项检查结果（2026-12-13）**　`compute_centroid(mask)` 沿用 01 的 `np.argwhere(mask).mean(axis=0)`，按从零开始的 `(x, y)` 顺序返回前景像素的平均坐标，保留小数。新增 5 项测试，覆盖边缘单像素、非对称掩膜的小数质心、无前景、非二维输入和非布尔输入。在 `dynachron` 环境运行 `python -m pytest tests -q`，全部 23 项通过，另有 1 条 AnyIO 插件兼容性警告。
+
+按参考 NPZ 的 `mask_names` 顺序读取 150 张 NP5 掩膜，以 `> 127` 二值化并计算质心。输出形状为 `(150, 2)`，与 Step 0 基准的 `centers_xy` 逐元素相等，最大绝对误差为 0 像素。本次仅核对质心，未执行裁剪。
+
+**第 4 项检查结果（2026-12-13）**　`crop_centered(image, center_xy, size=64)` 保留浮点质心，沿用 01 的采样坐标顺序，以 `(size - 1) / 2` 计算中心偏移（64 × 64 时为 31.5）。默认使用双线性插值和反射边界。新增 10 项测试，覆盖整数与亚像素中心、插值权重、边角反射、非法尺寸、非有限坐标、空图及非二维输入。在 `dynachron` 环境运行 `python -m pytest tests -q`，全部 33 项通过，另有 1 条 AnyIO 插件兼容性警告。
+
+从 NP5 原图和掩膜重新计算质心并裁剪全部 150 帧。结果形状为 `(150, 64, 64)`，类型为 `float64`。与 Step 0 参考 NPZ 的 `raw` 逐像素比较，614,400 个像素全部相等，最大绝对误差为 0。未接入公共滤波函数。
+
+**第 5 项检查结果（2026-12-13）**　`prepare_target(crop)` 将裁剪影像转换为 float64 后取反，调用 Step 1 的超高斯窗、DoG 滤波和归一化函数。默认窗口半径为 25，两个 σ 分别为 1.2 和 8，ε 为 1e-12。新增 6 项测试，覆盖灰度方向、输入保留、参数传递、零范数和非法形状。在 `dynachron` 环境运行 `python -m pytest tests -q`，全部 39 项通过，另有 1 条 AnyIO 插件兼容性警告。
+
+使用 `np.random.default_rng(42)` 生成 150 组 64 × 64 均匀随机灰度数组（0 至 255），与 01 原公式逐像素比较，最大绝对误差为 0。
+
+**第 5 项 NP5 真实数据回归（2026-12-13）通过。** 参考 NPZ 的 SHA-256 与 Step 0 一致，帧号为 0–149。分别对参考 `raw` 直接调用 `prepare_target()`，以及从原图和掩膜重新计算质心、裁剪后调用 `prepare_target()`。重新裁剪的数组与 `raw` 逐元素相等。两条路径的输出均为 `(150, 64, 64)` 的 `float64` 数组，全部 150 帧均通过与参考 `targets` 的比较（`rtol=1e-12, atol=1e-12`）。
+
+| 检查项 | 两条路径各自的结果 |
+|---|---|
+| 最大绝对误差 | `2.7755575615628914e-17` |
+| 非零差异像素数 | 195,751 / 614,400，全部在容差内 |
+| 单帧均值绝对值的最大值 | `7.589415207398531e-19` |
+| 单帧 L2 范数与 1 的最大绝对误差 | `1.2212453270876722e-15` |
+
+**运行环境记录**　沙箱内可见文件元数据，但读取内容被拒绝。沙箱外已成功读取参考数据，启用 Python 的 `-X faulthandler` 后定位到 `normalize_target()` 调用 `np.linalg.norm` 时出现 Windows 异常 `0xc06d007f`。仅在本次进程的 `PATH` 前端依次加入 `dynachron` 环境的 `Library\bin` 和环境根目录后，两条路径均运行成功。未修改系统设置，未确定具体冲突的动态库。
 
 ```python
 @dataclass
@@ -242,25 +317,40 @@ class FrameResult:
 load_and_preprocess_frame()
     ├── load_grayscale()
     └── preprocess_frame()
+        ├── binarize_mask()
         ├── compute_centroid()
         ├── crop_centered()
-        ├── apply_dog_filter()
-        └── normalize_target()
+        └── prepare_target()
+            ├── make_super_gaussian_window()
+            ├── apply_dog_filter()
+            └── normalize_target()
 ```
 
 **验收标准**　选取第 0、75、149 帧，分别比较新旧结果的质心、裁剪影像和归一化影像，确保计算一致。
+
+**第 6 项检查结果（2026-12-13）通过。** `preprocess_frame(image, mask, config=None)` 接收灰度数组，`load_and_preprocess_frame(frame, config)` 按配置读取图像对。两者均返回包含 `image`、`mask`、`center_xy`、`crop` 和 `target` 的 `FrameResult`。新增 2 项测试，覆盖五个字段、文件名与参数配置、错误帧号提示。在 `dynachron` 环境执行 `python -m pytest tests -q`，41 项全部通过，另有 1 条 AnyIO 插件兼容性警告。
+
+**Step 2 单帧验收**　参考 NPZ 的 SHA-256 与 Step 0 一致。通过文件入口分别读取下列三帧，返回的原图和布尔掩膜均与对应 PNG 的灰度值和 `> 127` 二值化结果一致。其余字段与参考 NPZ 比较如下。
+
+| NP5 帧号 | 质心与 centers_xy | 裁剪与 raw | target 与 targets 的最大绝对误差 |
+|---|---|---|---|
+| 0 | 完全一致 | 完全一致 | 0 |
+| 75 | 完全一致 | 完全一致 | 1.3877787807814457e-17 |
+| 149 | 完全一致 | 完全一致 | 0 |
+
+三帧的归一化结果均为 64 × 64，全部通过 `rtol=1e-12, atol=1e-12` 检查。未执行批量导出。
 
 ### Step 3 — 抽离批量处理与数据导出
 
 继续完善 `src/preprocessing.py`。
 
-- [ ] 实现 `export_frames()`。
-- [ ] 实现 `run_preprocessing(config)`。
-- [ ] 检查帧号唯一性和递增顺序。
-- [ ] 处理全部 150 帧。
-- [ ] 使用 `np.savez_compressed()` 保存。
-- [ ] 使用同目录临时文件完成写入，验证成功后再替换目标文件。
-- [ ] 保留原始 NPZ 的八个字段。
+- [x] 实现 `export_frames()`。
+- [x] 实现 `run_preprocessing(config)`。
+- [x] 检查帧号唯一性和递增顺序。
+- [x] 处理全部 150 帧。
+- [x] 使用 `np.savez_compressed()` 保存。
+- [x] 使用同目录临时文件完成写入，验证成功后再替换目标文件。
+- [x] 保留原始 NPZ 的八个字段。
 
 #### 数据接口规范
 
@@ -279,23 +369,46 @@ load_and_preprocess_frame()
 
 **验收标准**　生成 `data/processed/np5.npz`，通过现有 02 的 `read_targets()` 输入检查，并完成全部 150 帧的回归测试。
 
+#### Step 3 检查结果（2026-12-14）
+
+**通过。** `run_preprocessing(config)` 按半开区间调用 `export_frames(frames, config, output_path)` 并返回路径。为兼容 02，要求帧号从 0 开始且严格递增，裁剪尺寸为 64 × 64。检查有限值及归一化后，压缩写入同目录临时文件，以 `allow_pickle=False` 回读核对各字段类型和内容，成功后替换目标文件。
+
+使用内存配置读取本机 NP5 数据，生成 `data/processed/np5.npz`（9,095,278 字节）。参考文件 SHA-256 与 Step 0 一致。调用 02 Notebook 的 `read_targets()` 成功读取 0–149 帧，输出形状为 `(150, 64, 64)`。八个字段均使用 DEFLATE 压缩。
+
+| 与参考 NPZ 比较 | 150 帧验收结果 |
+|---|---|
+| 帧号、原图及掩膜文件名 | 全部相等 |
+| 质心、裁剪影像 | 最大绝对误差均为 0 |
+| 归一化影像 | 最大绝对误差 2.7755575615628914e-17，全部满足 `rtol=1e-12, atol=1e-12` |
+| 原图和掩膜目录 | 项目根目录相对路径，位于 `../../Data-DynaChron/` 下，解析后与参考目录一致 |
+
+新增 `tests/test_export.py`，覆盖重复导出、非法帧号、尺寸及扩展名检查。模拟输入缺失、归一化不合格、写入失败和回读不一致，旧文件均保持不变，无临时文件残留。`python -m pytest tests -q` 共 54 项通过，出现 AnyIO 插件兼容性及 pytest 缓存写入权限两条警告。
+
 ### Step 4 — 抽离可视化
 
 目标文件为 `src/visualization.py`。
 
-- [ ] 实现 `plot_preprocessing()`。
-- [ ] 保留原有灰度配色。
-- [ ] 保留蓝色掩膜轮廓。
-- [ ] 保留橙色裁剪框。
-- [ ] 返回 Matplotlib `Figure`。
-- [ ] 支持 Notebook 展示和命令行保存。
-- [ ] 命令行输出 300 DPI PNG。
+- [x] 实现 `plot_preprocessing()`。
+- [x] 保留原有灰度配色。
+- [x] 保留蓝色掩膜轮廓。
+- [x] 保留橙色裁剪框。
+- [x] 返回 Matplotlib `Figure`。
+- [x] 支持 Notebook 展示和命令行保存。
+- [x] 命令行输出 300 DPI PNG。
 
 | Frame 0 | Crop | Fit input |
 |---|---|---|
 | 原始影像、掩膜轮廓、中心裁剪框 | 64 × 64 ROI | 滤波归一化影像 |
 
 **验收标准**　生成 `outputs/preprocessing_preview.png`，第 0 帧的裁剪位置、掩膜轮廓和处理结果与原 Notebook 一致。
+
+#### Step 4 检查结果（2026-12-14）
+
+**通过。** `src/visualization.py` 中的 `plot_preprocessing(result, frame_id=0)` 返回 Matplotlib `Figure`，供 Notebook 显示。`save_preprocessing_preview(result, output_path, frame_id=0)` 以 300 DPI 保存 PNG，随后关闭本次创建的图。命令行验证使用 Agg 后端直接调用保存函数，未改动统一入口和配置。
+
+使用 NP5 第 0 帧原图和掩膜重新计算单帧结果，质心、裁剪影像及拟合输入均通过与 Step 3 输出的比较。生成的 `outputs/preprocessing_preview.png` 为 2700 × 900 像素。独立运行 01 的原始 `preview(0)`，在相同环境以 300 DPI 渲染后逐像素比较，2,430,000 个像素中差异数为 0。原函数调用 `plt.show()` 时出现 Agg 无交互窗口提示，不影响渲染。
+
+新增 `tests/test_visualization.py`，检查三联图数据、标题和灰度色图、掩膜轮廓及裁剪框的位置和颜色、PNG 尺寸与分辨率、图形关闭和扩展名检查。运行 `python -m pytest tests -q -p no:cacheprovider`，57 项全部通过，另有 1 条 AnyIO 插件兼容性警告。
 
 ### Step 5 — 参数配置化
 
@@ -347,14 +460,26 @@ preprocessing:
     filename: preprocessing_preview.png
 ```
 
-- [ ] 在 `src/utils.py` 中新增 `load_config()`。
-- [ ] 统一使用 `pathlib.Path`。
-- [ ] 相对数据路径统一基于项目根目录解析。
-- [ ] 启动时检查必填配置和原始数据完整性。
-- [ ] 当前版本限定裁剪尺寸为 64，以兼容 02。
-- [ ] 保留现有 `default.yaml` 的初始化行为。
+- [x] 在 `src/utils.py` 中新增 `load_config()`。
+- [x] 统一使用 `pathlib.Path`。
+- [x] 相对数据路径统一基于项目根目录解析。
+- [x] 启动时检查必填配置和原始数据完整性。
+- [x] 当前版本限定裁剪尺寸为 64，以兼容 02。
+- [x] 保留现有 `default.yaml` 的初始化行为。
 
 **验收标准**　核心计算代码不包含 `D:/Data-DynaChron` 等个人电脑绝对路径。更换数据集时只需要调整配置和准备对应的数据。
+
+#### Step 5 检查结果（2026-12-14）
+
+**通过。** 已创建 `configs/demo.yaml`。Step 0 的两组 SHA-256 校验通过后，将 150 对 NP5 文件复制到 `data/raw/demo/images/` 和 `data/raw/demo/masks/`。这些文件由 Git 忽略，在其他电脑上需要另行准备。原始数据保持不变。
+
+`src.utils.load_config()` 使用项目根目录解析相对路径，检查必填项、帧范围、64 × 64 裁剪限制、滤波及预览参数。启动时逐对检查输入路径、解码和尺寸。300 张 PNG 均可读，150 对尺寸均匹配。`main.py` 和 `main.py --config configs/demo.yaml` 均完成初始化。默认配置未修改，入口尚未调度预处理。
+
+在同一进程完成 Demo 初始化后，单独调用 `run_preprocessing()`，仅将处理结果目录改到临时目录。与 Step 3 输出相比，150 帧的帧号和文件名一致，质心与裁剪影像最大绝对误差均为 0，归一化影像最大绝对误差为 `2.7755575615628914e-17`。目录字段为项目内相对路径。原 NPZ 和预览图未覆盖。
+
+Windows 上复现了 PyTorch 和 NumPy 的 OpenMP 运行库冲突。配置加载不再主动导入 PyTorch，入口在 NumPy 加载前为当前进程设置默认 `MKL_THREADING_LAYER=SEQUENTIAL`，保留已有环境值。未修改系统环境变量。
+
+新增 `tests/test_config.py`，覆盖工作目录变化、配置缺项、非法值和末帧输入缺失、损坏、尺寸不匹配等情况。`python -m pytest tests -q -p no:cacheprovider` 共 70 项通过，另有 1 条 AnyIO 插件兼容性警告。
 
 ### Step 6 — 接入统一运行入口
 
@@ -372,12 +497,12 @@ flowchart TD
     H --> I[打印成功日志]
 ```
 
-- [ ] 复用已有 `argparse`。
-- [ ] 复用已有 `set_seed()`。
-- [ ] 当配置包含 `preprocessing` 时调用 `run_preprocessing()`。
-- [ ] 使用标准日志输出处理进度及结果位置。
-- [ ] 发生错误时返回非零退出码。
-- [ ] 支持重复运行同一条 Demo 命令。
+- [x] 复用已有 `argparse`。
+- [x] 复用已有 `set_seed()`。
+- [x] 当配置包含 `preprocessing` 时调用 `run_preprocessing()`。
+- [x] 使用标准日志输出处理进度及结果位置。
+- [x] 发生错误时返回非零退出码。
+- [x] 支持重复运行同一条 Demo 命令。
 
 **验收标准**　在项目根目录执行
 
@@ -402,6 +527,19 @@ Deterministic: True
 [Preprocessing] Saved: outputs/preprocessing_preview.png
 [Preprocessing] Completed successfully.
 ```
+
+#### Step 6 检查结果（2026-12-14）
+
+**通过。** 在项目根目录使用 `dynachron` 环境连续执行两次 `python main.py --config configs/demo.yaml`，退出码均为 0，日志与上方预期关键行一致。入口复用 `argparse`、`load_config()` 和 `set_seed()`，完成预处理后回读 NPZ 检查帧号和形状。启用预览时使用 Agg 后端保存并校验 PNG，所有检查通过后才记录成功。
+
+| 检查项 | 结果 |
+|---|---|
+| NPZ | 保留 8 个字段，帧号 0–149，目标形状 (150, 64, 64)。目录字段更新为 `data/raw/demo/images` 和 `data/raw/demo/masks`。 |
+| 与 Step 3 比较 | 帧号、文件名、质心和裁剪影像完全一致，归一化影像最大绝对误差为 2.7755575615628914e-17。 |
+| PNG | 第 0 帧三联图，2700 × 900，300 DPI，文件 SHA-256 与 Step 4 一致。 |
+| 重复运行 | 两次生成的 NPZ 和 PNG 各自的 SHA-256 均一致。 |
+
+新增 `tests/test_cli.py`，用独立进程检查默认配置仅初始化、配置文件缺失时返回非零退出码且不打印成功日志、预览开启及关闭。运行 `python -m pytest tests -q -p no:cacheprovider`，74 项全部通过，另有 1 条 AnyIO 插件兼容性警告。
 
 ### Step 7 — 精简原始 Notebook
 
@@ -435,36 +573,40 @@ Notebook 增加项目根目录定位代码，确保从项目根目录或 `notebo
 
 **验收标准**
 
-- Notebook 中不存在重复的科研计算函数。
-- 不存在个人绝对路径。
-- Restart Kernel and Run All 可以完整执行。
-- Notebook 与命令行输出的数值结果一致。
+- [x] Notebook 中不存在重复的科研计算函数。
+- [x] 不存在个人绝对路径。
+- [x] Restart Kernel and Run All 可以完整执行。
+- [x] Notebook 与命令行输出的数值结果一致。
+
+**Step 7 检查结果（2026-12-14）通过。** 01 已精简为 1 个方法说明单元和 4 个代码单元。预览帧号和开关取自 Demo 配置，保留实际运行生成的第 0 帧三联图。批量导出复用 `run_preprocessing()`。
+
+首次对比发现归一化影像最大绝对差为 2.78 × 10⁻¹⁷。将 Windows 下的 MKL 默认线程设置与 CLI 对齐后，使用 `nbclient` 和独立 Jupyter 临时目录，分别从项目根目录和 `notebooks/` 启动全新内核执行全部单元。两次均生成内嵌 PNG 并导出 150 帧，验证进程退出码为 0。两次 NPZ 与 CLI 产物的 SHA-256 均为 `45e59ca78c0378a381194310582bd6a9d23be2e196e012f4b4c96642c2327add`。
 
 ### Step 8 — 自动化测试与回归验证
 
 #### 8.1 单元测试
 
-- [ ] 超高斯窗数值及对称性。
-- [ ] DoG 滤波正确性。
-- [ ] L2 归一化正确性。
-- [ ] 已知掩膜的质心计算。
-- [ ] 整数及亚像素中心裁剪。
-- [ ] 边缘反射处理。
-- [ ] 空掩膜和全前景掩膜。
-- [ ] 图像与掩膜尺寸不一致。
-- [ ] 缺失文件及非法帧号。
+- [x] 超高斯窗数值及对称性。
+- [x] DoG 滤波正确性。
+- [x] L2 归一化正确性。
+- [x] 已知掩膜的质心计算。
+- [x] 整数及亚像素中心裁剪。
+- [x] 边缘反射处理。
+- [x] 空掩膜和全前景掩膜。
+- [x] 图像与掩膜尺寸不一致。
+- [x] 缺失文件及非法帧号。
 
 #### 8.2 集成测试
 
-- [ ] 使用临时生成的 PNG 数据执行完整预处理。
-- [ ] 检查 NPZ 八个字段。
-- [ ] 检查预览图能否正常打开。
-- [ ] 检查重复执行结果一致。
-- [ ] 检查运行失败时不会破坏已有有效结果。
+- [x] 使用临时生成的 PNG 数据执行完整预处理。
+- [x] 检查 NPZ 八个字段。
+- [x] 检查预览图能否正常打开。
+- [x] 检查重复执行结果一致。
+- [x] 检查运行失败时不会破坏已有有效结果。
 
 #### 8.3 全量回归测试
 
-使用原始 `np5.npz` 作为参考，对全部 150 帧进行比较。
+- [x] 使用原始 `np5.npz` 作为参考，对全部 150 帧进行比较。
 
 | 比较对象 | 验收标准 |
 |---|---|
@@ -493,17 +635,73 @@ python -m pytest tests/test_regression.py -v
 
 缺少外部参考数据时，常规测试允许跳过全量回归测试。但 Phase 01 正式验收必须通过全量回归测试。
 
+#### Step 8 检查结果（2026-12-14）
+
+**通过。** 在 `dynachron` 环境分两次验证全部 75 项。未设置 `DYNACHRON_REFERENCE_NPZ` 时，常规套件 74 项通过，仅跳过外部基准测试。设置该变量后，单独运行 `tests/test_regression.py`，1 项通过。两次运行均有 AnyIO 插件兼容性警告。显式提供的路径无效或文件哈希不匹配时，测试会失败。
+
+- 单元测试覆盖 8.1 全部九项。集成测试使用临时 PNG、配置和输出目录，实际解码 2700 × 900 的预览图。用全背景掩膜触发 CLI 重跑失败后，原 NPZ 和 PNG 均逐字节保持不变。
+- 全量回归先验证 Step 0 的参考 SHA-256，再用 Demo 配置从原图和掩膜重新处理 0–149 帧，写入独立临时目录。校验全部八个字段，帧号及两组文件名完全相同，两个相对目录解析后与 Demo 配置一致。未覆盖项目正式输出。
+
+| 150 帧实测指标 | 最大绝对误差或偏差 |
+|---|---:|
+| 质心坐标 | 0 |
+| 裁剪影像 | 0 |
+| 归一化影像 | 2.7755575615628914e-17 |
+| 单帧均值相对 0 的偏差 | 7.589415207398531e-19 |
+| 单帧 L2 范数相对 1 的偏差 | 1.3322676295501878e-15 |
+
 ### Step 9 — 环境与 README 完善
 
-- [ ] 在 `environment.yml` 中显式添加 `pillow`。
-- [ ] 核对已有锁定环境中的依赖版本。
-- [ ] 整理 Demo 数据目录结构。
-- [ ] 使用完整 NP5 数据进行一次独立环境复现。
-- [ ] 保留用户现有 README 修改。
-- [ ] 根据实际运行结果填写成功日志及结果文件。
-- [ ] 在开发日志中记录重构过程和回归测试结果。
+- [x] 在 `environment.yml` 中显式添加 `pillow`。
+- [x] 核对已有锁定环境中的依赖版本。
+- [x] 整理 Demo 数据目录结构。
+- [x] 使用完整 NP5 数据进行一次独立环境复现。
+- [x] 保留用户现有 README 修改。
+- [x] 根据实际运行结果填写成功日志及结果文件（按用户要求仅在下方草稿中记录）。
+- [x] 在开发日志中记录重构过程和回归测试结果。
 
 Demo 数据发布链接在数据正式托管后填写，不使用虚构链接。
+
+#### Step 9 检查结果（2026-12-14）
+
+**独立环境复现通过。** 在 Windows 上从本机缓存按 `environment.lock.yml` 离线新建 Conda 环境。Python 3.10.22，220 个 Conda 包和 6 个 pip 包的版本与锁定文件逐项一致，`pip check` 未发现依赖问题。已在 `environment.yml` 显式声明 Pillow，并从锁定文件移除本机安装前缀。未验证联网解析未锁定的环境文件。
+
+全量 NP5（原图与掩膜各 150 张）运行退出码为 0。与 Step 6 的 CLI 结果比较，NPZ 八字段完全一致，NPZ 与预览 PNG 的 SHA-256 均未改变。新环境中 75 项测试全部通过，无跳过，1 条 AnyIO 兼容性警告。详见[当日开发日志](2026-12-14.md)。
+
+#### README「运行示例」草稿（仅供审阅）
+
+> 2026-12-14 用户确认本次只在计划中保存草稿。未经单独批准，不修改 README。
+
+**准备数据**
+
+NP5 Demo 数据尚未发布下载链接，Git 仓库不包含原始影像。取得数据后，在项目根目录按以下结构放置文件。原图与掩膜各 150 张，帧号从 0 到 149，每对 PNG 同名且尺寸一致。
+
+```text
+data/raw/demo/
+├── images/    00000.png … 00149.png
+└── masks/     00000.png … 00149.png
+```
+
+**运行影像预处理**
+
+在项目根目录激活已安装的环境，然后执行以下命令。
+
+```bash
+conda activate dynachron
+python main.py --config configs/demo.yaml
+```
+
+运行成功时，终端会显示以下关键行。
+
+```text
+[Preprocessing] Processing 150 frames
+[Preprocessing] Target shape: (150, 64, 64)
+[Preprocessing] Saved: data/processed/np5.npz
+[Preprocessing] Saved: outputs/preprocessing_preview.png
+[Preprocessing] Completed successfully.
+```
+
+打开 `outputs/preprocessing_preview.png`，从左至右应看到第 0 帧原图（蓝色掩膜轮廓和橙色裁剪框）、64 × 64 裁剪区域及归一化拟合输入。后续分析使用 `data/processed/np5.npz` 中的 `frame_ids` 和 `targets`。重复运行会更新这两个输出文件。
 
 ## 5. 后续阶段衔接
 
@@ -555,27 +753,27 @@ Phase 01 暂不修改 02、03 的计算实现。
 
 ### 代码质量
 
-- [ ] 核心科研计算全部移入 `src/`。
-- [ ] Notebook 只保留说明和函数调用。
-- [ ] 不存在个人绝对路径。
-- [ ] 不存在隐式全局数据依赖。
-- [ ] 公共函数具备类型标注和文档说明。
+- [x] 核心科研计算全部移入 `src/`。
+- [x] Notebook 只保留说明和函数调用。
+- [x] 不存在个人绝对路径。
+- [x] 不存在隐式全局数据依赖。
+- [x] 公共函数具备类型标注和文档说明。
 
 ### 科研正确性
 
-- [ ] 150 帧全部处理成功。
-- [ ] 新旧质心逐帧一致。
-- [ ] 新旧裁剪结果逐帧一致。
-- [ ] 新旧归一化结果逐帧一致。
-- [ ] 满足 02 输入接口要求。
+- [x] 150 帧全部处理成功。
+- [x] 新旧质心逐帧一致。
+- [x] 新旧裁剪结果逐帧一致。
+- [x] 新旧归一化结果逐帧一致。
+- [x] 满足 02 输入接口要求。
 
 ### 可复现性
 
-- [ ] 环境能够独立安装。
-- [ ] 单元测试和集成测试通过。
-- [ ] 全量回归测试通过。
-- [ ] Notebook 可以从头运行。
-- [ ] 命令行可以重复执行。
+- [x] 环境能够独立安装。
+- [x] 单元测试和集成测试通过。
+- [x] 全量回归测试通过。
+- [x] Notebook 可以从头运行。
+- [x] 命令行可以重复执行。
 - [ ] README 包含完整数据准备和运行说明。
 
 ### 最终交付效果
